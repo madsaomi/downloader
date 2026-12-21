@@ -17,6 +17,12 @@ class UniDownloaderApp {
     this.init();
   }
 
+  escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
   init() {
     this.applyTheme(this.theme);
     this.bindEvents();
@@ -368,13 +374,13 @@ class UniDownloaderApp {
     const container = document.getElementById('playlist-items-container');
     if (container && playlist.entries) {
       container.innerHTML = playlist.entries.map((item, idx) => `
-        <div class="quality-card playlist-item-row" data-title="${item.title.toLowerCase()}">
+        <div class="quality-card playlist-item-row" data-title="${this.escapeHtml(String(item.title || '').toLowerCase())}">
           <div class="flex items-center gap-3 overflow-hidden">
             <input type="checkbox" class="playlist-item-checkbox rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500 w-4 h-4" data-index="${idx}" checked>
             <span class="text-xs font-mono text-slate-500 w-5 text-center">${item.index || idx+1}</span>
             ${item.thumbnail ? `<img src="${item.thumbnail}" class="w-12 h-8 object-cover rounded bg-slate-800 shrink-0">` : ''}
             <div class="truncate">
-              <div class="font-bold text-white text-xs truncate">${item.title}</div>
+              <div class="font-bold text-white text-xs truncate">${this.escapeHtml(item.title)}</div>
               <div class="text-[10px] text-slate-400">${item.duration_formatted}</div>
             </div>
           </div>
@@ -711,7 +717,7 @@ class UniDownloaderApp {
               </div>
             ` : (item.thumbnail ? `<img src="${item.thumbnail}" class="w-12 h-9 object-cover rounded bg-slate-800 shrink-0">` : `<div class="w-12 h-9 bg-slate-800 rounded flex items-center justify-center text-slate-500 shrink-0"><i data-lucide="file" class="w-4 h-4"></i></div>`)}
             <div class="truncate">
-              <h4 class="font-bold text-xs text-white truncate">${item.title || item.filename}</h4>
+              <h4 class="font-bold text-xs text-white truncate">${this.escapeHtml(item.title || item.filename)}</h4>
               <div class="flex items-center gap-2 text-[10px] text-slate-400 font-mono">
                 <span class="${isZip ? 'text-purple-400 font-bold px-1.5 py-0.2 bg-purple-500/20 rounded' : 'text-indigo-400 font-semibold'}">${item.output_format?.toUpperCase()}</span>
                 <span>•</span>
@@ -722,7 +728,7 @@ class UniDownloaderApp {
 
           <div class="flex items-center gap-2 shrink-0">
             ${['video', 'audio'].includes(item.download_type) ? `
-              <button class="btn-secondary text-xs py-1 px-2.5 text-purple-300 hover:text-white" title="Воспроизвести прямо на сайте" onclick="app.playMediaInModal('${item.id}', '${item.download_type}', '${encodeURIComponent(item.title)}')">
+              <button class="btn-secondary text-xs py-1 px-2.5 text-purple-300 hover:text-white" title="Воспроизвести прямо на сайте" onclick="app.playMediaInModal('${this.escapeHtml(item.id)}', '${this.escapeHtml(item.download_type)}', '${encodeURIComponent(item.title || '').replace(/'/g, '%27')}')">
                 <i data-lucide="play" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Плеер</span>
               </button>
@@ -888,11 +894,11 @@ class UniDownloaderApp {
         <div class="quality-card p-2.5">
           <div class="flex items-center gap-2 truncate">
             <i data-lucide="file-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-            <span class="text-xs text-white font-medium truncate">${p.name}</span>
+            <span class="text-xs text-white font-medium truncate">${this.escapeHtml(p.name)}</span>
             <span class="text-[10px] text-slate-500">${(p.size / 1024).toFixed(1)} КБ</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button class="btn-secondary text-[11px] py-1 px-2 ${isActive ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : ''}" onclick="app.selectFileCookie('${p.id}', '${p.name}')">
+            <button class="btn-secondary text-[11px] py-1 px-2 ${isActive ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : ''}" onclick="app.selectFileCookie('${this.escapeHtml(p.id)}', '${this.escapeHtml(String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')">
               ${isActive ? '✓ Активен' : 'Использовать'}
             </button>
             <button class="p-1 text-slate-500 hover:text-red-400" onclick="app.deleteCookieProfile('${p.id}')">
@@ -912,7 +918,7 @@ class UniDownloaderApp {
 
     let html = `<option value="none">Без куки</option>`;
     this.supportedBrowsers.forEach(b => {
-      html += `<option value="browser:${b.id}">Браузер: ${b.name}</option>`;
+      html += `<option value="browser:${this.escapeHtml(b.id)}">Браузер: ${this.escapeHtml(b.name)}</option>`;
     });
     this.cookieProfiles.forEach(p => {
       html += `<option value="file:${p.id}">Файл: ${p.name}</option>`;
